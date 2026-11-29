@@ -16,7 +16,7 @@ button:active { transform: scale(0.97); }
 .pulse-stat { border-left: 1px solid rgba(255,255,255,0.2); padding-left: 12px; }
 `;
 
-const COLORS = {
+const LIGHT_COLORS = {
   ink: "#1F3D2B",
   bg: "#EFF3EA",
   card: "#FFFFFF",
@@ -24,6 +24,20 @@ const COLORS = {
   clay: "#A8442E",
   olive: "#5B6B52",
   line: "#DCE3D6",
+  action: "#1F3D2B",
+  actionText: "#FFFFFF",
+};
+
+const DARK_COLORS = {
+  ink: "#E3EBDD",
+  bg: "#202A22",
+  card: "#2B382D",
+  gold: "#E0BB63",
+  clay: "#E38A72",
+  olive: "#B2C1A9",
+  line: "#465648",
+  action: "#E0BB63",
+  actionText: "#202A22",
 };
 
 const INITIAL_POSTS = [
@@ -37,6 +51,7 @@ const INITIAL_POSTS = [
     crop: "Javari Tomato",
     emoji: "🍅",
     imgTint: "#C4472B",
+    likes: 12,
     price: 10,
     unit: "kg",
     total: 1000,
@@ -53,6 +68,7 @@ const INITIAL_POSTS = [
     crop: "Wheat",
     emoji: "🌾",
     imgTint: "#7A8C3E",
+    likes: 8,
     price: 24,
     unit: "kg",
     total: 2000,
@@ -69,6 +85,7 @@ const INITIAL_POSTS = [
     crop: "Onion",
     emoji: "🧅",
     imgTint: "#8A5A9E",
+    likes: 15,
     price: 25,
     unit: "kg",
     total: 500,
@@ -77,12 +94,12 @@ const INITIAL_POSTS = [
   },
 ];
 
-function PriceStamp({ price, unit }) {
+function PriceStamp({ price, unit, colors }) {
   return (
     <div
       style={{
         transform: `rotate(-6deg)`,
-        border: `2px dashed ${COLORS.gold}`,
+        border: `2px dashed ${colors.gold}`,
         borderRadius: "50%",
         width: 64,
         height: 64,
@@ -90,7 +107,7 @@ function PriceStamp({ price, unit }) {
         alignItems: "center",
         justifyContent: "center",
         flexDirection: "column",
-        color: COLORS.gold,
+        color: colors.gold,
         fontFamily: "'IBM Plex Mono', monospace",
         flexShrink: 0,
         background: "rgba(201,154,46,0.06)",
@@ -102,7 +119,7 @@ function PriceStamp({ price, unit }) {
   );
 }
 
-function Avatar({ initials, color, size = 40 }) {
+function Avatar({ initials, color, size = 40, textColor = "#fff" }) {
   return (
     <div
       style={{
@@ -110,7 +127,7 @@ function Avatar({ initials, color, size = 40 }) {
         height: size,
         borderRadius: "50%",
         background: color,
-        color: "#fff",
+        color: textColor,
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
@@ -125,7 +142,7 @@ function Avatar({ initials, color, size = 40 }) {
   );
 }
 
-function Icon({ name, size = 18, color = COLORS.ink }) {
+function Icon({ name, size = 18, color = LIGHT_COLORS.ink }) {
   const common = { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: color, strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round" };
   switch (name) {
     case "bell":
@@ -136,6 +153,8 @@ function Icon({ name, size = 18, color = COLORS.ink }) {
       return <svg {...common}><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" /><circle cx="12" cy="10" r="2.5" /></svg>;
     case "bookmark":
       return <svg {...common}><path d="M6 3h12v18l-6-4-6 4Z" /></svg>;
+    case "heart":
+      return <svg {...common}><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z" /></svg>;
     case "share":
       return <svg {...common}><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7" /><path d="M16 6l-4-4-4 4" /><path d="M12 2v14" /></svg>;
     case "leaf":
@@ -149,14 +168,17 @@ function Icon({ name, size = 18, color = COLORS.ink }) {
   }
 }
 
-const TABS = ["Feed", "Chats", "Following", "Profile"];
+const TABS = ["Feed", "Climate", "Chats", "Following", "Profile"];
 
 export default function CropsConnection() {
+  const [darkMode, setDarkMode] = useState(false);
+  const COLORS = darkMode ? DARK_COLORS : LIGHT_COLORS;
   const [posts, setPosts] = useState(INITIAL_POSTS);
   const [tab, setTab] = useState("Feed");
   const [query, setQuery] = useState("");
   const [following, setFollowing] = useState(new Set());
   const [saved, setSaved] = useState(new Set());
+  const [liked, setLiked] = useState(new Set());
   const [notifOpen, setNotifOpen] = useState(false);
   const [chatWith, setChatWith] = useState(null);
   const [analyzerFor, setAnalyzerFor] = useState(null);
@@ -193,6 +215,14 @@ export default function CropsConnection() {
 
   function toggleSave(id) {
     setSaved((prev) => {
+      const next = new Set(prev);
+      next.has(id) ? next.delete(id) : next.add(id);
+      return next;
+    });
+  }
+
+  function toggleLike(id) {
+    setLiked((prev) => {
       const next = new Set(prev);
       next.has(id) ? next.delete(id) : next.add(id);
       return next;
@@ -248,7 +278,7 @@ export default function CropsConnection() {
             style={{
               border: `1px solid ${following.has(p.farmer) ? COLORS.line : COLORS.ink}`,
               background: following.has(p.farmer) ? COLORS.bg : COLORS.ink,
-              color: following.has(p.farmer) ? COLORS.olive : "#fff",
+              color: following.has(p.farmer) ? COLORS.olive : COLORS.actionText,
               borderRadius: 20,
               padding: "6px 14px",
               fontSize: 12.5,
@@ -261,7 +291,7 @@ export default function CropsConnection() {
         </div>
         <div style={{ fontSize: 11, color: COLORS.olive, padding: "0 14px 10px" }}>{p.time}</div>
 
-        <div style={{ position: "relative", height: 184, background: `linear-gradient(145deg, ${p.imgTint}, ${COLORS.ink})`, display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
+        <div style={{ position: "relative", height: 184, background: `linear-gradient(145deg, ${p.imgTint}, ${darkMode ? "#18201A" : COLORS.ink})`, display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
           <div style={{ position: "absolute", width: 220, height: 220, borderRadius: "50%", border: "1px solid rgba(255,255,255,0.18)", transform: "translate(45px, -20px)" }} />
           <div style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(0,0,0,0.04), rgba(0,0,0,0.28))" }} />
           <span style={{ position: "relative", fontSize: 72, filter: "drop-shadow(0 8px 10px rgba(0,0,0,0.2))" }}>{p.emoji}</span>
@@ -281,7 +311,7 @@ export default function CropsConnection() {
         </div>
 
         <div style={{ display: "flex", gap: 12, padding: "14px", alignItems: "center" }}>
-          <PriceStamp price={p.price} unit={p.unit} />
+          <PriceStamp price={p.price} unit={p.unit} colors={COLORS} />
           <div style={{ flex: 1 }}>
             <div style={{ fontWeight: 600, fontSize: 15, color: COLORS.ink, fontFamily: "'Fraunces', serif" }}>{p.crop}</div>
             <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 12.5, color: COLORS.olive, marginTop: 2 }}>
@@ -296,15 +326,25 @@ export default function CropsConnection() {
 
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 14px 14px" }}>
           <div style={{ display: "flex", gap: 8 }}>
-            <button className="premium-action" onClick={() => setAnalyzerFor(p.id)} style={btnGhost}>Analyzer</button>
+            <button className="premium-action" onClick={() => setAnalyzerFor(p.id)} style={btnGhost(COLORS)}>Analyzer</button>
             {!soldOut ? (
-              <button className="premium-action" onClick={() => setSellFor(p.id)} style={btnGhost}>Mark sold</button>
+              <button className="premium-action" onClick={() => setSellFor(p.id)} style={btnGhost(COLORS)}>Mark sold</button>
             ) : (
-              <span style={{ ...btnGhost, color: COLORS.clay, borderColor: COLORS.clay, cursor: "default" }}>Sold</span>
+              <span style={{ ...btnGhost(COLORS), color: COLORS.clay, borderColor: COLORS.clay, cursor: "default" }}>Sold</span>
             )}
-            <button className="premium-action" onClick={() => setChatWith(p.farmer)} style={btnPrimary}>Message</button>
+            <button className="premium-action" onClick={() => setChatWith(p.farmer)} style={btnPrimary(COLORS)}>Message</button>
           </div>
           <div style={{ display: "flex", gap: 10 }}>
+            <button
+              className="premium-icon-button"
+              aria-label={`${liked.has(p.id) ? "Unlike" : "Like"} ${p.crop}`}
+              aria-pressed={liked.has(p.id)}
+              onClick={() => toggleLike(p.id)}
+              style={{ display: "inline-flex", alignItems: "center", gap: 4, background: "none", border: "none", borderRadius: 10, cursor: "pointer", padding: 7, color: liked.has(p.id) ? COLORS.clay : COLORS.olive, font: "600 12px 'IBM Plex Sans', sans-serif" }}
+            >
+              <Icon name="heart" size={18} color={liked.has(p.id) ? COLORS.clay : COLORS.olive} />
+              {p.likes + (liked.has(p.id) ? 1 : 0)}
+            </button>
             <button className="premium-icon-button" aria-label={`Save ${p.crop}`} onClick={() => toggleSave(p.id)} style={{ background: "none", border: "none", borderRadius: 10, cursor: "pointer", padding: 7 }}>
               <Icon name="bookmark" size={18} color={saved.has(p.id) ? COLORS.gold : COLORS.olive} />
             </button>
@@ -318,14 +358,14 @@ export default function CropsConnection() {
   }
 
   return (
-    <div style={{ fontFamily: "'IBM Plex Sans', sans-serif", background: "radial-gradient(circle at 50% -10%, #ffffff 0, #EFF3EA 38%, #E6EDE2 100%)", minHeight: "100%", display: "flex", justifyContent: "center", padding: "18px 12px 32px" }}>
+    <div style={{ fontFamily: "'IBM Plex Sans', sans-serif", background: darkMode ? "radial-gradient(circle at 50% -10%, #39483B 0, #202A22 45%, #18201A 100%)" : "radial-gradient(circle at 50% -10%, #ffffff 0, #EFF3EA 38%, #E6EDE2 100%)", minHeight: "100vh", display: "flex", justifyContent: "center", padding: "18px 12px 32px", color: COLORS.ink }}>
       <style>{FONTS}</style>
       <div style={{ width: "100%", maxWidth: 460, background: "transparent" }}>
-        <div style={{ position: "sticky", top: 0, background: "rgba(239,243,234,0.9)", backdropFilter: "blur(16px)", padding: "4px 4px 12px", zIndex: 5 }}>
+        <div style={{ position: "sticky", top: 0, background: darkMode ? "rgba(32,42,34,0.92)" : "rgba(239,243,234,0.9)", backdropFilter: "blur(16px)", padding: "4px 4px 12px", zIndex: 5 }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "4px 4px 14px" }}>
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              <div style={{ width: 34, height: 34, borderRadius: 12, background: COLORS.ink, display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 6px 14px rgba(31,61,43,0.18)" }}>
-                <Icon name="leaf" color="#F6F1DF" size={19} />
+              <div style={{ width: 34, height: 34, borderRadius: 12, background: COLORS.action, display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 6px 14px rgba(31,61,43,0.18)" }}>
+                <Icon name="leaf" color={COLORS.actionText} size={19} />
               </div>
               <span style={{ fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: 22, color: COLORS.ink }}>
                 CropsConnection
@@ -333,11 +373,20 @@ export default function CropsConnection() {
             </div>
             <div style={{ position: "relative" }}>
               <button
+                type="button"
+                onClick={() => setDarkMode((value) => !value)}
+                aria-pressed={darkMode}
+                aria-label={`Switch to ${darkMode ? "light" : "dark"} background`}
+                style={{ background: COLORS.card, border: `1px solid ${COLORS.line}`, color: COLORS.ink, borderRadius: 16, cursor: "pointer", padding: "7px 10px", font: "600 11px 'IBM Plex Sans', sans-serif", marginRight: 4 }}
+              >
+                {darkMode ? "Light" : "Dark"}
+              </button>
+              <button
                 onClick={() => setNotifOpen((v) => !v)}
                 style={{ background: "none", border: "none", cursor: "pointer", padding: 6 }}
                 aria-label="Notifications"
               >
-                <Icon name="bell" size={21} />
+                <Icon name="bell" size={21} color={COLORS.ink} />
               </button>
               {notifOpen && (
                 <div style={{ position: "absolute", right: 0, top: 36, width: 240, background: COLORS.card, borderRadius: 10, boxShadow: "0 8px 24px rgba(31,61,43,0.18)", padding: 10, zIndex: 10 }}>
@@ -380,7 +429,7 @@ export default function CropsConnection() {
               <div style={{ fontFamily: "'Fraunces', serif", color: COLORS.ink, fontSize: 25, fontWeight: 600, lineHeight: 1.1 }}>Good harvests,<br /><span style={{ color: COLORS.gold }}>better connections.</span></div>
               <div style={{ color: COLORS.olive, fontSize: 12.5, marginTop: 7 }}>Discover fresh produce from farmers near you.</div>
             </div>
-            <div style={{ display: "flex", alignItems: "center", gap: 8, background: "rgba(255,255,255,0.86)", borderRadius: 14, padding: "12px 14px", marginBottom: 18, border: `1px solid ${COLORS.line}`, boxShadow: "0 6px 18px rgba(31,61,43,0.05)" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, background: darkMode ? COLORS.card : "rgba(255,255,255,0.86)", borderRadius: 14, padding: "12px 14px", marginBottom: 18, border: `1px solid ${COLORS.line}`, boxShadow: "0 6px 18px rgba(31,61,43,0.05)" }}>
               <Icon name="search" size={17} color={COLORS.olive} />
               <input
                 value={query}
@@ -421,6 +470,30 @@ export default function CropsConnection() {
             )}
 
             {filtered.map((p) => renderPost(p))}
+          </div>
+        )}
+
+        {tab === "Climate" && (
+          <div style={{ padding: "12px 4px" }}>
+            <div style={{ fontFamily: "'Fraunces', serif", color: COLORS.ink, fontSize: 24, fontWeight: 600, lineHeight: 1.1 }}>
+              Farming through a changing climate
+            </div>
+            <div style={{ color: COLORS.olive, fontSize: 13, margin: "8px 0 16px" }}>
+              Practical ways to prepare for changing growing conditions.
+            </div>
+            {[
+              ["Heat stress", "Consider locally suitable heat-tolerant varieties and adjust field work around high temperatures."],
+              ["Water availability", "Check soil moisture and explore efficient irrigation or ground cover to help conserve water."],
+              ["Changing rainfall", "Follow local forecasts and plan for both heavy rain and dry spells around planting and harvest."],
+            ].map(([title, detail]) => (
+              <div key={title} style={{ background: COLORS.card, border: `1px solid ${COLORS.line}`, borderRadius: 16, padding: 16, marginBottom: 12, boxShadow: "0 6px 18px rgba(31,61,43,0.05)" }}>
+                <div style={{ fontFamily: "'Fraunces', serif", color: COLORS.ink, fontWeight: 600, fontSize: 17 }}>{title}</div>
+                <div style={{ color: COLORS.olive, fontSize: 13, lineHeight: 1.55, marginTop: 6 }}>{detail}</div>
+              </div>
+            ))}
+            <div style={{ color: COLORS.olive, fontSize: 11.5, lineHeight: 1.5 }}>
+              General guidance only. Ask your local agricultural extension service for advice suited to your region and crops.
+            </div>
           </div>
         )}
 
@@ -479,7 +552,7 @@ export default function CropsConnection() {
           <div style={{ padding: "0 4px" }}>
             <div style={{ background: COLORS.card, borderRadius: 16, border: `1px solid ${COLORS.line}`, padding: 20, textAlign: "center", marginBottom: 16 }}>
               <div style={{ display: "flex", justifyContent: "center", marginBottom: 10 }}>
-                <Avatar initials="YOU" color={COLORS.ink} size={64} />
+                <Avatar initials="YOU" color={COLORS.action} size={64} textColor={COLORS.actionText} />
               </div>
               <div style={{ fontFamily: "'Fraunces', serif", fontSize: 19, fontWeight: 600, color: COLORS.ink }}>Your Farm Profile</div>
               <div style={{ fontSize: 12.5, color: COLORS.olive, marginTop: 2 }}>📍 Add your location</div>
@@ -497,11 +570,11 @@ export default function CropsConnection() {
       </div>
 
       {chatWith && (
-        <Modal onClose={() => setChatWith(null)} title={chatWith}>
+        <Modal onClose={() => setChatWith(null)} title={chatWith} colors={COLORS}>
           <div style={{ minHeight: 160, maxHeight: 260, overflowY: "auto", display: "flex", flexDirection: "column", gap: 8, marginBottom: 12 }}>
-            <div style={bubbleTheirs}>{`Hello, is the ${posts.find((p) => p.farmer === chatWith)?.crop.toLowerCase()} still available?`}</div>
+            <div style={bubbleTheirs(COLORS)}>{`Hello, is the ${posts.find((p) => p.farmer === chatWith)?.crop.toLowerCase()} still available?`}</div>
             {(chatLog[chatWith] || []).map((m, i) => (
-              <div key={i} style={bubbleMine}>{m.text}</div>
+              <div key={i} style={bubbleMine(COLORS)}>{m.text}</div>
             ))}
           </div>
           <div style={{ display: "flex", gap: 8 }}>
@@ -510,17 +583,17 @@ export default function CropsConnection() {
               onChange={(e) => setChatDraft(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && sendMessage(chatWith)}
               placeholder="Type a message"
-              style={{ flex: 1, border: `1px solid ${COLORS.line}`, borderRadius: 20, padding: "10px 14px", outline: "none", fontSize: 13.5, fontFamily: "'IBM Plex Sans', sans-serif" }}
+              style={{ flex: 1, border: `1px solid ${COLORS.line}`, borderRadius: 20, padding: "10px 14px", outline: "none", fontSize: 13.5, fontFamily: "'IBM Plex Sans', sans-serif", background: COLORS.card, color: COLORS.ink }}
             />
-            <button onClick={() => sendMessage(chatWith)} style={{ background: COLORS.ink, border: "none", borderRadius: "50%", width: 40, height: 40, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}>
-              <Icon name="send" size={16} color="#fff" />
+            <button onClick={() => sendMessage(chatWith)} style={{ background: COLORS.action, border: "none", borderRadius: "50%", width: 40, height: 40, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}>
+              <Icon name="send" size={16} color={COLORS.actionText} />
             </button>
           </div>
         </Modal>
       )}
 
       {analyzerFor && (
-        <Modal onClose={() => setAnalyzerFor(null)} title="Analyzer">
+        <Modal onClose={() => setAnalyzerFor(null)} title="Analyzer" colors={COLORS}>
           {(() => {
             const p = posts.find((x) => x.id === analyzerFor);
             return (
@@ -538,7 +611,7 @@ export default function CropsConnection() {
       )}
 
       {sellFor && (
-        <Modal onClose={() => { setSellFor(null); setSellQty(""); }} title="Update quantity sold">
+        <Modal onClose={() => { setSellFor(null); setSellQty(""); }} title="Update quantity sold" colors={COLORS}>
           {(() => {
             const p = posts.find((x) => x.id === sellFor);
             return (
@@ -551,9 +624,9 @@ export default function CropsConnection() {
                   value={sellQty}
                   onChange={(e) => setSellQty(e.target.value)}
                   placeholder={`Quantity sold (${p.unit})`}
-                  style={{ width: "100%", border: `1px solid ${COLORS.line}`, borderRadius: 10, padding: "10px 12px", fontSize: 13.5, outline: "none", marginBottom: 12, boxSizing: "border-box", fontFamily: "'IBM Plex Sans', sans-serif" }}
+                  style={{ width: "100%", border: `1px solid ${COLORS.line}`, borderRadius: 10, padding: "10px 12px", fontSize: 13.5, outline: "none", marginBottom: 12, boxSizing: "border-box", fontFamily: "'IBM Plex Sans', sans-serif", background: COLORS.card, color: COLORS.ink }}
                 />
-                <button onClick={confirmSell} style={{ ...btnPrimary, width: "100%", padding: "10px 0" }}>Update</button>
+                <button onClick={confirmSell} style={{ ...btnPrimary(COLORS), width: "100%", padding: "10px 0" }}>Update</button>
               </div>
             );
           })()}
@@ -561,7 +634,7 @@ export default function CropsConnection() {
       )}
 
       {toast && (
-        <div style={{ position: "fixed", bottom: 24, left: "50%", transform: "translateX(-50%)", background: COLORS.ink, color: "#fff", padding: "10px 18px", borderRadius: 20, fontSize: 13, boxShadow: "0 6px 18px rgba(0,0,0,0.25)" }}>
+        <div style={{ position: "fixed", bottom: 24, left: "50%", transform: "translateX(-50%)", background: COLORS.action, color: COLORS.actionText, padding: "10px 18px", borderRadius: 20, fontSize: 13, boxShadow: "0 6px 18px rgba(0,0,0,0.25)" }}>
           {toast}
         </div>
       )}
@@ -569,14 +642,14 @@ export default function CropsConnection() {
   );
 }
 
-function Modal({ children, onClose, title }) {
+function Modal({ children, onClose, title, colors }) {
   return (
     <div style={{ position: "fixed", inset: 0, background: "rgba(31,61,43,0.35)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 50, padding: 20 }} onClick={onClose}>
-      <div onClick={(e) => e.stopPropagation()} style={{ background: COLORS.card, borderRadius: 16, padding: 18, width: "100%", maxWidth: 360 }}>
+      <div onClick={(e) => e.stopPropagation()} style={{ background: colors.card, borderRadius: 16, padding: 18, width: "100%", maxWidth: 360 }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14 }}>
-          <span style={{ fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: 17, color: COLORS.ink }}>{title}</span>
+          <span style={{ fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: 17, color: colors.ink }}>{title}</span>
           <button onClick={onClose} style={{ background: "none", border: "none", cursor: "pointer" }}>
-            <Icon name="close" size={18} color={COLORS.olive} />
+            <Icon name="close" size={18} color={colors.olive} />
           </button>
         </div>
         {children}
@@ -585,44 +658,44 @@ function Modal({ children, onClose, title }) {
   );
 }
 
-const btnGhost = {
-  border: `1px solid ${COLORS.line}`,
-  background: "#fff",
-  color: COLORS.ink,
+const btnGhost = (colors) => ({
+  border: `1px solid ${colors.line}`,
+  background: colors.card,
+  color: colors.ink,
   borderRadius: 18,
   padding: "7px 12px",
   fontSize: 12.5,
   fontWeight: 600,
   cursor: "pointer",
-};
+});
 
-const btnPrimary = {
+const btnPrimary = (colors) => ({
   border: "none",
-  background: COLORS.ink,
-  color: "#fff",
+  background: colors.action,
+  color: colors.actionText,
   borderRadius: 18,
   padding: "7px 14px",
   fontSize: 12.5,
   fontWeight: 600,
   cursor: "pointer",
-};
+});
 
-const bubbleTheirs = {
+const bubbleTheirs = (colors) => ({
   alignSelf: "flex-start",
-  background: COLORS.bg,
-  color: COLORS.ink,
+  background: colors.bg,
+  color: colors.ink,
   padding: "8px 12px",
   borderRadius: "12px 12px 12px 2px",
   fontSize: 13,
   maxWidth: "80%",
-};
+});
 
-const bubbleMine = {
+const bubbleMine = (colors) => ({
   alignSelf: "flex-end",
-  background: COLORS.ink,
-  color: "#fff",
+  background: colors.action,
+  color: colors.actionText,
   padding: "8px 12px",
   borderRadius: "12px 12px 2px 12px",
   fontSize: 13,
   maxWidth: "80%",
-};
+});
