@@ -87,7 +87,7 @@ const INITIAL_POSTS = [
     imgTint: "#b776d3",
     likes: 15,
     price: 26,
-    unit: "kg",
+    unit: "kilagram",
     total: 500,
     remaining: 600,
     priceType: "Negotiable",
