@@ -89,7 +89,7 @@ const INITIAL_POSTS = [
     price: 26,
     unit: "kilagram",
     total: 500,
-    remaining: 600,
+    remaining: 700,
     priceType: "Negotiable",
   },
 ];
