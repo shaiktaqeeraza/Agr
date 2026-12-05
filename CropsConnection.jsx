@@ -84,7 +84,7 @@ const INITIAL_POSTS = [
     time: "1d ago",
     crop: "Onion",
     emoji: "🧅",
-    imgTint: "#b776d3",
+    imgTint: "#9f60ba",
     likes: 15,
     price: 26,
     unit: "kilagram",
