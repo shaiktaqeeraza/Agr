@@ -79,7 +79,7 @@ const INITIAL_POSTS = [
     id: 3,
     farmer: "Ahmed Khan",
     initials: "AK",
-    avatar: "#6B7FA8",
+    avatar: "#728fc9",
     location: "Bidar, Karnataka",
     time: "1d ago",
     crop: "Onion",
